@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web Form Project</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f5f6fa;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 700px;
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      margin: auto;
+    }
+    h2 {
+      text-align: center;
+      color: #2c3e50;
+    }
+    label {
+      display: block;
+      margin-top: 12px;
+      font-weight: bold;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    .gender-group {
+      display: flex;
+      gap: 15px;
+      margin-top: 6px;
+    }
+    button {
+      margin-top: 16px;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 6px;
+      background: #3498db;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover { background: #2980b9; }
+    #records {
+      margin-top: 25px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: left;
+    }
+    th {
+      background: #3498db;
+      color: white;
+    }
+    #search {
+      margin-top: 10px;
+      padding: 8px;
+      width: 70%;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Registration Web Form</h2>
+    <form id="userForm">
+      <label>Name:</label>
+      <input type="text" id="name" required>
+
+      <label>Email ID:</label>
+      <input type="email" id="email" required>
+
+      <label>Mobile:</label>
+      <input type="tel" id="mobile" required pattern="[0-9]{10}" title="Enter 10 digit number">
+
+      <label>Address:</label>
+      <textarea id="address" rows="2" required></textarea>
+
+      <label>City:</label>
+      <select id="city" required>
+        <option value="">Select City</option>
+        <option>Pune</option>
+        <option>Mumbai</option>
+        <option>Delhi</option>
+        <option>Beed</option>
+        <option>Hyderabad</option>
+      </select>
+
+      <label>Gender:</label>
+      <div class="gender-group">
+        <label><input type="radio" name="gender" value="Male" required> Male</label>
+        <label><input type="radio" name="gender" value="Female"> Female</label>
+      </div>
+
+      <label>Photo (max 2MB):</label>
+      <input type="file" id="photo" accept="image/*">
+
+      <label>Remarks:</label>
+      <textarea id="remarks" rows="2"></textarea>
+
+      <button type="submit">Submit</button>
+    </form>
+
+    <input type="text" id="search" placeholder="Search by name or email">
+    <button onclick="searchData()">Search</button>
+    <button onclick="displayData()">Show All</button>
+
+    <div id="records">
+      <h3>Saved Records</h3>
+      <table id="dataTable">
+        <thead>
+          <tr>
+            <th>ID</th><th>Name</th><th>Email</th><th>Mobile</th><th>City</th><th>Gender</th><th>Remarks</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <script>
+    let idCounter = parseInt(localStorage.getItem('idCounter') || 0);
+
+    document.getElementById('userForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const name = document.getElementById('name').value;
+      const email = document.getElementById('email').value;
+      const mobile = document.getElementById('mobile').value;
+      const address = document.getElementById('address').value;
+      const city = document.getElementById('city').value;
+      const gender = document.querySelector('input[name="gender"]:checked').value;
+      const remarks = document.getElementById('remarks').value;
+      const photo = document.getElementById('photo').files[0];
+
+      if (photo && photo.size > 2 * 1024 * 1024) {
+        alert("Photo size exceeds 2MB limit!");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function() {
+        idCounter++;
+        const userData = {
+          id: idCounter,
+          name, email, mobile, address, city, gender, remarks,
+          photo: reader.result
+        };
+
+        let records = JSON.parse(localStorage.getItem('records') || "[]");
+        records.push(userData);
+        localStorage.setItem('records', JSON.stringify(records));
+        localStorage.setItem('idCounter', idCounter);
+
+        alert("Record saved successfully!");
+        document.getElementById('userForm').reset();
+        displayData();
+      };
+
+      if (photo) reader.readAsDataURL(photo);
+      else reader.onload();
+    });
+
+    function displayData(filtered = null) {
+      const dataTable = document.querySelector("#dataTable tbody");
+      dataTable.innerHTML = "";
+      const records = filtered || JSON.parse(localStorage.getItem('records') || "[]");
+      records.forEach(r => {
+        const row = `<tr>
+          <td>${r.id}</td>
+          <td>${r.name}</td>
+          <td>${r.email}</td>
+          <td>${r.mobile}</td>
+          <td>${r.city}</td>
+          <td>${r.gender}</td>
+          <td>${r.remarks}</td>
+        </tr>`;
+        dataTable.innerHTML += row;
+      });
+    }
+
+    function searchData() {
+      const q = document.getElementById('search').value.toLowerCase();
+      let records = JSON.parse(localStorage.getItem('records') || "[]");
+      const filtered = records.filter(r =>
+        r.name.toLowerCase().includes(q) ||
+        r.email.toLowerCase().includes(q) ||
+        r.city.toLowerCase().includes(q)
+      );
+      displayData(filtered);
+    }
+
+    displayData();
+  </script>
+</body>
+</html>
